@@ -1,0 +1,680 @@
+{% extends "base.html" %}
+{% block title %}{{ trip.title }} — Traveloop{% endblock %}
+{% block content %}
+
+<div class="container-xl px-4 py-5" data-trip-id="{{ trip.id }}">
+
+  <!-- Header -->
+  <div class="glass-card mb-4 animate-up" style="background:linear-gradient(135deg,rgba(110,231,247,0.12) 0%,rgba(167,139,250,0.12) 100%);">
+    <div class="row align-items-center g-3">
+      <div class="col-md-8">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <a href="{{ url_for('trips.dashboard') }}" style="color:rgba(255,255,255,0.5); font-size:0.875rem; text-decoration:none;">
+            <i class="bi bi-arrow-left me-1"></i>Dashboard
+          </a>
+        </div>
+        <h1 style="font-size:2rem; font-weight:800; margin-bottom:8px;">{{ trip.title }}</h1>
+        {% if trip.description %}
+          <p style="color:rgba(255,255,255,0.6); margin-bottom:12px;">{{ trip.description }}</p>
+        {% endif %}
+        <div class="d-flex gap-3 flex-wrap">
+          <div class="trip-badge">
+            <i class="bi bi-calendar3 me-1"></i>
+            {{ trip.start_date.strftime('%b %d, %Y') if trip.start_date else 'No start date' }}
+            {% if trip.end_date %} — {{ trip.end_date.strftime('%b %d, %Y') }}{% endif %}
+          </div>
+          <div class="trip-badge" style="background:rgba(167,139,250,0.15);color:#a78bfa;border-color:rgba(167,139,250,0.3);">
+            <i class="bi bi-geo-alt me-1"></i>{{ trip.stops|length }} Stops
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4 d-flex gap-2 justify-content-md-end flex-wrap">
+        <a href="{{ url_for('trips.edit_trip', trip_id=trip.id) }}" class="btn-glass-outline btn-sm">
+          <i class="bi bi-pencil me-1"></i>Edit
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="glass-tabs animate-up animate-up-1">
+    <button class="glass-tab active" data-tab="itinerary">
+      <i class="bi bi-map-fill me-1"></i>Itinerary
+    </button>
+    <button class="glass-tab" data-tab="explore">
+      <i class="bi bi-compass-fill me-1"></i>Explore Cities
+    </button>
+    <button class="glass-tab" data-tab="budget">
+      <i class="bi bi-pie-chart-fill me-1"></i>Budget
+    </button>
+    <button class="glass-tab" data-tab="checklist">
+      <i class="bi bi-check2-square me-1"></i>Checklist
+    </button>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TAB: ITINERARY
+  ══════════════════════════════════════ -->
+  <div id="tab-itinerary" class="tab-pane-glass animate-up animate-up-2">
+    <div class="glass-card-sm animate-up">
+      <div class="d-flex align-items-center justify-content-between p-4" style="border-bottom:1px solid rgba(255,255,255,0.08);">
+        <h5 style="font-weight:700; margin:0;">Trip Stops</h5>
+        <button class="btn-glass-primary btn-sm" id="add-stop-btn">
+          <i class="bi bi-plus me-1"></i>Add Stop
+        </button>
+      </div>
+      <div id="stops-list" class="p-4">
+        {% if trip.stops %}
+          <div class="trip-timeline">
+            {% for stop in trip.stops %}
+            <div class="timeline-stop" data-stop-id="{{ stop.id }}">
+              <div class="timeline-node"></div>
+              <div class="timeline-card">
+                <div class="d-flex justify-content-between align-items-start">
+                  <div>
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <span class="trip-badge" style="font-size:0.7rem; padding:2px 8px;">{{ loop.index }}</span>
+                      <h6 style="font-weight:700; margin:0;">{{ stop.city_name }}</h6>
+                    </div>
+                    <div style="font-size:0.8rem; color:rgba(255,255,255,0.5);">
+                      {% if stop.arrival_date %}
+                        {{ stop.arrival_date.strftime('%b %d') }}
+                        {% if stop.departure_date %} → {{ stop.departure_date.strftime('%b %d') }}{% endif %}
+                      {% else %}
+                        No dates set
+                      {% endif %}
+                    </div>
+                    {% if stop.budget > 0 %}
+                      <div style="font-size:0.8rem; color:#a78bfa; margin-top:4px;">
+                        <i class="bi bi-wallet2 me-1"></i>${{ stop.budget|round(2) }}
+                      </div>
+                    {% endif %}
+                  </div>
+                  <div class="d-flex gap-2">
+                    <button class="btn-glass-outline btn-sm edit-stop-btn" data-stop-id="{{ stop.id }}" style="padding:5px 10px;">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn-glass-danger btn-sm delete-stop-btn" data-stop-id="{{ stop.id }}" style="padding:5px 10px;">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+                {% if stop.notes %}
+                  <div class="mt-2 pt-2" style="border-top:1px solid rgba(255,255,255,0.06); font-size:0.8125rem; color:rgba(255,255,255,0.5);">
+                    {{ stop.notes }}
+                  </div>
+                {% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty-glass">
+            <div class="empty-icon"><i class="bi bi-map"></i></div>
+            <h5>No stops added yet</h5>
+            <p style="color:rgba(255,255,255,0.45); margin-bottom:20px;">Add your first destination to get started</p>
+            <button class="btn-glass-primary" id="add-first-stop">
+              <i class="bi bi-plus me-2"></i>Add First Stop
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TAB: EXPLORE CITIES  (NEW)
+  ══════════════════════════════════════ -->
+  <div id="tab-explore" class="tab-pane-glass d-none animate-up">
+
+    <!-- Search + Filter bar -->
+    <div class="glass-card-sm p-4 mb-4">
+      <div class="row g-3 align-items-center">
+        <div class="col-md-7">
+          <div style="position:relative;">
+            <i class="bi bi-search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,0.4);"></i>
+            <input type="text" id="city-search-input" class="glass-input" placeholder="Search cities or countries…" style="padding-left:40px;">
+          </div>
+        </div>
+        <div class="col-md-5 d-flex gap-2 flex-wrap">
+          <button class="explore-filter-btn active" data-filter="all">All</button>
+          <button class="explore-filter-btn" data-filter="India">🇮🇳 India</button>
+          <button class="explore-filter-btn" data-filter="global">🌍 Global</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- City grid -->
+    <div id="city-grid" class="row g-4">
+      <div class="col-12 text-center py-5">
+        <div class="spinner-border text-info" role="status"></div>
+        <p style="color:rgba(255,255,255,0.4); margin-top:12px;">Loading cities…</p>
+      </div>
+    </div>
+
+    <!-- City Detail panel (hidden by default) -->
+    <div id="city-detail-panel" class="d-none mt-4">
+      <div class="glass-card">
+        <button id="city-back-btn" class="btn-glass-outline btn-sm mb-4">
+          <i class="bi bi-arrow-left me-1"></i>Back to Cities
+        </button>
+
+        <!-- City hero -->
+        <div id="city-hero" style="border-radius:20px; overflow:hidden; margin-bottom:24px; position:relative; height:260px;">
+          <img id="city-hero-img" src="" alt="" style="width:100%;height:100%;object-fit:cover;">
+          <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,20,0.85),transparent 60%);"></div>
+          <div style="position:absolute;bottom:20px;left:24px;">
+            <div style="font-size:2.5rem; margin-bottom:4px;" id="city-detail-emoji"></div>
+            <h2 style="font-weight:800; margin:0;" id="city-detail-name"></h2>
+            <div style="color:rgba(255,255,255,0.6); font-size:0.875rem;" id="city-detail-country"></div>
+          </div>
+          <button id="add-city-as-stop-btn" class="btn-glass-primary btn-sm" style="position:absolute;top:16px;right:16px;">
+            <i class="bi bi-plus me-1"></i>Add to Trip
+          </button>
+        </div>
+        <p id="city-detail-desc" style="color:rgba(255,255,255,0.65); margin-bottom:28px;"></p>
+
+        <!-- Activities -->
+        <h5 style="font-weight:700; margin-bottom:16px;"><i class="bi bi-lightning-fill me-2" style="color:#6ee7f7;"></i>Things to Do</h5>
+        <div id="city-activities-grid" class="row g-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TAB: BUDGET
+  ══════════════════════════════════════ -->
+  <div id="tab-budget" class="tab-pane-glass d-none animate-up">
+    <div class="row g-4">
+      <div class="col-md-8">
+        <div class="glass-card-sm p-4">
+          <h5 style="font-weight:700; margin-bottom:20px;">Budget by Destination</h5>
+          {% if trip.stops %}
+            {% for stop in trip.stops %}
+            {% if stop.budget > 0 %}
+            <div class="mb-4">
+              <div class="d-flex justify-content-between mb-1">
+                <span style="font-size:0.875rem; color:rgba(255,255,255,0.75);">{{ stop.city_name }}</span>
+                <span style="font-size:0.875rem; font-weight:700;">${{ stop.budget|round(2) }}</span>
+              </div>
+              {% set total = trip.stops|map(attribute='budget')|sum %}
+              {% set pct = ((stop.budget / total) * 100)|round(0)|int if total > 0 else 0 %}
+              <div class="budget-bar-track">
+                <div class="budget-bar-fill" style="width:{{ pct }}%;"></div>
+              </div>
+            </div>
+            {% endif %}
+            {% endfor %}
+          {% else %}
+            <p style="color:rgba(255,255,255,0.4);">No budget data yet. Add stops with budgets.</p>
+          {% endif %}
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="stat-glass">
+          <div class="stat-icon stat-icon-green"><i class="bi bi-wallet2"></i></div>
+          <div class="stat-label">Total Budget</div>
+          <div class="stat-value">${{ trip.stops|map(attribute='budget')|sum|round(2) }}</div>
+        </div>
+        <div class="stat-glass mt-3">
+          <div class="stat-icon stat-icon-blue"><i class="bi bi-geo-alt-fill"></i></div>
+          <div class="stat-label">Stops</div>
+          <div class="stat-value">{{ trip.stops|length }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════
+       TAB: CHECKLIST
+  ══════════════════════════════════════ -->
+  <div id="tab-checklist" class="tab-pane-glass d-none animate-up">
+    <div class="glass-card-sm p-4">
+      <h5 style="font-weight:700; margin-bottom:20px;">Packing Checklist</h5>
+      <div id="checklist-items">
+        {% for item in ['Passport', 'Travel Insurance', 'Chargers', 'Local Currency', 'Medications', 'Camera'] %}
+        <div class="glass-check">
+          <input type="checkbox" id="check-{{ loop.index }}">
+          <label for="check-{{ loop.index }}">{{ item }}</label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="d-flex gap-2 mt-4">
+        <input type="text" class="glass-input flex-fill" id="new-checklist-item" placeholder="Add a new item…" style="border-radius:10px;">
+        <button class="btn-glass-primary btn-sm" onclick="addChecklistItem()" style="border-radius:10px; white-space:nowrap;">
+          <i class="bi bi-plus me-1"></i>Add
+        </button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════
+     ADD / EDIT STOP MODAL (FIXED)
+══════════════════════════════════════ -->
+<div class="modal fade" id="stopModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content" style="background:rgba(15,15,30,0.97); border:1px solid rgba(255,255,255,0.12); border-radius:20px; color:#fff;">
+      <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08);">
+        <h5 class="modal-title" id="stopModalTitle" style="font-weight:700;">Add Stop</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="stop-id">
+
+        <!-- City search with autocomplete -->
+        <div class="mb-3" style="position:relative;">
+          <label class="glass-label">City Name <span style="color:#f472b6;">*</span></label>
+          <input type="text" class="glass-input" id="city-name" placeholder="Search or type a city…" autocomplete="off">
+          <div id="city-autocomplete" style="display:none; position:absolute; z-index:9999; top:calc(100% + 4px); left:0; right:0;
+            background:rgba(20,20,40,0.98); border:1px solid rgba(110,231,247,0.25); border-radius:12px; overflow:hidden; max-height:240px; overflow-y:auto;"></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="glass-label">Arrival Date</label>
+            <input type="date" class="glass-input" id="arrival-date">
+          </div>
+          <div class="col-md-6">
+            <label class="glass-label">Departure Date</label>
+            <input type="date" class="glass-input" id="departure-date">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="glass-label">Budget ($)</label>
+          <input type="number" class="glass-input" id="stop-budget" min="0" step="0.01" value="0">
+        </div>
+        <div class="mb-3">
+          <label class="glass-label">Notes</label>
+          <textarea class="glass-input" id="stop-notes" rows="3" placeholder="Notes about this stop…" style="resize:vertical;"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);">
+        <button class="btn-glass-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-glass-primary btn-sm" id="submit-stop">
+          <i class="bi bi-check2 me-1"></i>Save Stop
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- City-to-stop quick add modal -->
+<div class="modal fade" id="quickAddModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content" style="background:rgba(15,15,30,0.97); border:1px solid rgba(255,255,255,0.12); border-radius:20px; color:#fff;">
+      <div class="modal-header" style="border-bottom:1px solid rgba(255,255,255,0.08);">
+        <h5 class="modal-title" style="font-weight:700;">Add <span id="quick-city-name"></span> to Trip</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-3 mb-3">
+          <div class="col-6">
+            <label class="glass-label">Arrival Date</label>
+            <input type="date" class="glass-input" id="quick-arrival">
+          </div>
+          <div class="col-6">
+            <label class="glass-label">Departure Date</label>
+            <input type="date" class="glass-input" id="quick-departure">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="glass-label">Budget ($)</label>
+          <input type="number" class="glass-input" id="quick-budget" min="0" step="0.01" value="0">
+        </div>
+      </div>
+      <div class="modal-footer" style="border-top:1px solid rgba(255,255,255,0.08);">
+        <button class="btn-glass-outline btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn-glass-primary btn-sm" id="quick-add-submit">
+          <i class="bi bi-plus me-1"></i>Add to Itinerary
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+.tab-pane-glass { min-height: 200px; }
+
+/* City Cards */
+.city-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 20px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.city-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(110,231,247,0.35);
+  box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+}
+.city-card-img {
+  width: 100%; height: 160px; object-fit: cover;
+}
+.city-card-body { padding: 14px 16px 16px; }
+.city-card-name { font-weight: 700; font-size: 1rem; margin-bottom: 2px; }
+.city-card-country { font-size: 0.78rem; color: rgba(255,255,255,0.45); margin-bottom: 6px; }
+.city-card-desc { font-size: 0.78rem; color: rgba(255,255,255,0.55); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Activity Cards */
+.activity-card {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  overflow: hidden;
+  transition: transform 0.2s;
+}
+.activity-card:hover { transform: translateY(-2px); border-color: rgba(167,139,250,0.3); }
+.activity-card-img { width:100%; height:120px; object-fit:cover; }
+.activity-card-body { padding: 10px 12px 12px; }
+.activity-name { font-weight:600; font-size:0.8125rem; margin-bottom:3px; }
+.activity-type {
+  display:inline-block; font-size:0.7rem; padding:2px 8px;
+  background:rgba(110,231,247,0.12); color:#6ee7f7;
+  border-radius:999px; border:1px solid rgba(110,231,247,0.2);
+}
+
+/* Filter buttons */
+.explore-filter-btn {
+  padding: 6px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
+  border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.06);
+  color: rgba(255,255,255,0.55); cursor: pointer; transition: all 0.2s;
+}
+.explore-filter-btn.active, .explore-filter-btn:hover {
+  background: rgba(110,231,247,0.15); color: #6ee7f7;
+  border-color: rgba(110,231,247,0.4);
+}
+
+/* Autocomplete */
+.autocomplete-item {
+  padding: 10px 16px; cursor: pointer; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.875rem;
+  transition: background 0.15s;
+}
+.autocomplete-item:last-child { border-bottom: none; }
+.autocomplete-item:hover { background: rgba(110,231,247,0.1); }
+.autocomplete-item img { width:36px; height:28px; object-fit:cover; border-radius:6px; }
+</style>
+{% endblock %}
+{% block scripts %}
+<script>
+const TRIP_ID = {{ trip.id }};
+let stopMode = 'add';
+let quickAddCity = '';
+const stopModal   = new bootstrap.Modal(document.getElementById('stopModal'));
+const quickModal  = new bootstrap.Modal(document.getElementById('quickAddModal'));
+let allCities = [];
+
+// ─── TABS ────────────────────────────────────────
+document.querySelectorAll('.glass-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.glass-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-pane-glass').forEach(p => p.classList.add('d-none'));
+    tab.classList.add('active');
+    document.getElementById('tab-' + tab.dataset.tab).classList.remove('d-none');
+    if (tab.dataset.tab === 'explore' && allCities.length === 0) loadCities();
+  });
+});
+
+// ─── ITINERARY: ADD / EDIT STOP ────────────────
+function openAddStop(prefillCity) {
+  stopMode = 'add';
+  document.getElementById('stopModalTitle').textContent = 'Add Stop';
+  document.getElementById('stop-id').value = '';
+  document.getElementById('city-name').value = prefillCity || '';
+  document.getElementById('arrival-date').value = '';
+  document.getElementById('departure-date').value = '';
+  document.getElementById('stop-budget').value = '0';
+  document.getElementById('stop-notes').value = '';
+  stopModal.show();
+}
+
+document.getElementById('add-stop-btn')?.addEventListener('click', () => openAddStop());
+document.getElementById('add-first-stop')?.addEventListener('click', () => openAddStop());
+
+document.querySelectorAll('.edit-stop-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    const stopId = btn.dataset.stopId;
+    const res  = await fetch(`/api/trip/${TRIP_ID}/stops/${stopId}`);
+    const data = await res.json();
+    if (!data.success) return;
+    const stop = data.stop;
+    stopMode = 'edit';
+    document.getElementById('stopModalTitle').textContent = 'Edit Stop';
+    document.getElementById('stop-id').value = stop.id;
+    document.getElementById('city-name').value = stop.city_name;
+    document.getElementById('arrival-date').value = stop.arrival_date ? stop.arrival_date.split('T')[0] : '';
+    document.getElementById('departure-date').value = stop.departure_date ? stop.departure_date.split('T')[0] : '';
+    document.getElementById('stop-budget').value = stop.budget || 0;
+    document.getElementById('stop-notes').value = stop.notes || '';
+    stopModal.show();
+  });
+});
+
+document.querySelectorAll('.delete-stop-btn').forEach(btn => {
+  btn.addEventListener('click', async () => {
+    if (!confirm('Delete this stop?')) return;
+    const res = await fetch(`/api/trip/${TRIP_ID}/stops/${btn.dataset.stopId}`, { method: 'DELETE' });
+    if ((await res.json()).success) location.reload();
+  });
+});
+
+document.getElementById('submit-stop').addEventListener('click', async () => {
+  const stopId   = document.getElementById('stop-id').value;
+  const cityName = document.getElementById('city-name').value.trim();
+  if (!cityName) { alert('City name is required.'); return; }
+
+  const stopData = {
+    city_name:      cityName,
+    arrival_date:   document.getElementById('arrival-date').value   || null,
+    departure_date: document.getElementById('departure-date').value || null,
+    budget:         parseFloat(document.getElementById('stop-budget').value) || 0,
+    notes:          document.getElementById('stop-notes').value.trim()
+  };
+
+  const url    = stopMode === 'add' ? `/api/trip/${TRIP_ID}/stops` : `/api/trip/${TRIP_ID}/stops/${stopId}`;
+  const method = stopMode === 'add' ? 'POST' : 'PUT';
+  const res    = await fetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(stopData) });
+  const result = await res.json();
+  if (result.success !== false) { stopModal.hide(); location.reload(); }
+  else alert('Failed to save stop: ' + (result.error || 'unknown error'));
+});
+
+// ─── CITY AUTOCOMPLETE IN STOP MODAL ─────────────
+const cityInput = document.getElementById('city-name');
+const autoDiv   = document.getElementById('city-autocomplete');
+let acDebounce;
+
+cityInput.addEventListener('input', () => {
+  clearTimeout(acDebounce);
+  const q = cityInput.value.trim();
+  if (q.length < 1) { autoDiv.style.display = 'none'; return; }
+  acDebounce = setTimeout(async () => {
+    const res = await fetch(`/api/search/city/${encodeURIComponent(q)}`);
+    const data = await res.json();
+    if (!data.results || data.results.length === 0) { autoDiv.style.display = 'none'; return; }
+    autoDiv.innerHTML = data.results.map(c => `
+      <div class="autocomplete-item" data-city="${c.name}">
+        <img src="${c.image}" alt="${c.name}" onerror="this.style.display='none'">
+        <div>
+          <div style="font-weight:600;">${c.emoji} ${c.name}</div>
+          <div style="font-size:0.72rem; color:rgba(255,255,255,0.4);">${c.country}</div>
+        </div>
+      </div>`).join('');
+    autoDiv.style.display = 'block';
+    autoDiv.querySelectorAll('.autocomplete-item').forEach(item => {
+      item.addEventListener('click', () => {
+        cityInput.value = item.dataset.city;
+        autoDiv.style.display = 'none';
+      });
+    });
+  }, 200);
+});
+
+document.addEventListener('click', e => {
+  if (!autoDiv.contains(e.target) && e.target !== cityInput) autoDiv.style.display = 'none';
+});
+
+// ─── CITY EXPLORER ───────────────────────────────
+async function loadCities() {
+  const res  = await fetch('/api/cities');
+  const data = await res.json();
+  allCities  = data.cities;
+  renderCityGrid(allCities);
+}
+
+function renderCityGrid(cities) {
+  const grid = document.getElementById('city-grid');
+  if (cities.length === 0) {
+    grid.innerHTML = `<div class="col-12 text-center py-5" style="color:rgba(255,255,255,0.4);">No cities found.</div>`;
+    return;
+  }
+  grid.innerHTML = cities.map(c => `
+    <div class="col-md-4 col-sm-6">
+      <div class="city-card" onclick="showCityDetail('${encodeURIComponent(c.name)}')">
+        <img class="city-card-img" src="${c.image}" alt="${c.name}"
+             onerror="this.src='https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800&q=80'">
+        <div class="city-card-body">
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span style="font-size:1.25rem;">${c.emoji}</span>
+            <div class="city-card-name">${c.name}</div>
+          </div>
+          <div class="city-card-country">${c.country} &bull; ${c.activity_count} activities</div>
+          <div class="city-card-desc">${c.description}</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+async function showCityDetail(cityNameEncoded) {
+  const cityName = decodeURIComponent(cityNameEncoded);
+  document.getElementById('city-grid').classList.add('d-none');
+  document.querySelector('.glass-card-sm.p-4.mb-4')?.classList.add('d-none');
+  const panel = document.getElementById('city-detail-panel');
+  panel.classList.remove('d-none');
+  panel.innerHTML = `<div class="text-center py-5"><div class="spinner-border text-info"></div></div>`;
+
+  const res  = await fetch(`/api/cities/${encodeURIComponent(cityName)}`);
+  const data = await res.json();
+  if (!data.success) { panel.innerHTML = `<p style="color:#f87171;">City not found.</p>`; return; }
+  const city = data.city;
+
+  panel.innerHTML = `
+    <button id="city-back-btn" class="btn-glass-outline btn-sm mb-4">
+      <i class="bi bi-arrow-left me-1"></i>Back to Cities
+    </button>
+    <div class="glass-card">
+      <div style="border-radius:20px; overflow:hidden; margin-bottom:24px; position:relative; height:280px;">
+        <img src="${city.image}" alt="${city.name}"
+             style="width:100%;height:100%;object-fit:cover;"
+             onerror="this.src='https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=800&q=80'">
+        <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(10,10,20,0.85),transparent 55%);"></div>
+        <div style="position:absolute;bottom:20px;left:24px;">
+          <div style="font-size:2.5rem;margin-bottom:4px;">${city.emoji}</div>
+          <h2 style="font-weight:800;margin:0;">${city.name}</h2>
+          <div style="color:rgba(255,255,255,0.6);font-size:0.875rem;">${city.country}</div>
+        </div>
+        <button id="add-city-as-stop-btn" data-city="${city.name}" class="btn-glass-primary btn-sm"
+          style="position:absolute;top:16px;right:16px;">
+          <i class="bi bi-plus me-1"></i>Add to Trip
+        </button>
+      </div>
+      <p style="color:rgba(255,255,255,0.65);margin-bottom:28px;">${city.description}</p>
+      <h5 style="font-weight:700;margin-bottom:16px;">
+        <i class="bi bi-lightning-fill me-2" style="color:#6ee7f7;"></i>Things to Do
+      </h5>
+      <div class="row g-3">
+        ${city.activities.map(a => `
+          <div class="col-md-4 col-sm-6">
+            <div class="activity-card">
+              <img class="activity-card-img" src="${a.image}" alt="${a.name}"
+                   onerror="this.src='https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=400&q=80'">
+              <div class="activity-card-body">
+                <div class="activity-name">${a.name}</div>
+                <span class="activity-type">${a.type}</span>
+              </div>
+            </div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  document.getElementById('city-back-btn').addEventListener('click', hideCityDetail);
+  document.getElementById('add-city-as-stop-btn').addEventListener('click', () => {
+    quickAddCity = city.name;
+    document.getElementById('quick-city-name').textContent = city.name;
+    quickModal.show();
+  });
+}
+
+function hideCityDetail() {
+  document.getElementById('city-detail-panel').classList.add('d-none');
+  document.getElementById('city-grid').classList.remove('d-none');
+  document.querySelector('.glass-card-sm.p-4.mb-4')?.classList.remove('d-none');
+}
+
+// Filter buttons
+document.querySelectorAll('.explore-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.explore-filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const f = btn.dataset.filter;
+    const filtered = f === 'all'    ? allCities
+                   : f === 'India'  ? allCities.filter(c => c.country === 'India')
+                   :                  allCities.filter(c => c.country !== 'India');
+    renderCityGrid(filtered);
+  });
+});
+
+// Search input
+document.getElementById('city-search-input')?.addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  const filtered = allCities.filter(c =>
+    c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q)
+  );
+  renderCityGrid(filtered);
+});
+
+// Quick-add city as stop
+document.getElementById('quick-add-submit').addEventListener('click', async () => {
+  const stopData = {
+    city_name:      quickAddCity,
+    arrival_date:   document.getElementById('quick-arrival').value   || null,
+    departure_date: document.getElementById('quick-departure').value || null,
+    budget:         parseFloat(document.getElementById('quick-budget').value) || 0,
+    notes: ''
+  };
+  const res = await fetch(`/api/trip/${TRIP_ID}/stops`, {
+    method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(stopData)
+  });
+  const result = await res.json();
+  if (result.success !== false) {
+    quickModal.hide();
+    // Switch to itinerary tab + reload
+    document.querySelector('[data-tab="itinerary"]').click();
+    setTimeout(() => location.reload(), 300);
+  } else {
+    alert('Failed to add stop: ' + (result.error || 'unknown error'));
+  }
+});
+
+// ─── CHECKLIST ───────────────────────────────────
+function addChecklistItem() {
+  const input = document.getElementById('new-checklist-item');
+  const text  = input.value.trim();
+  if (!text) return;
+  const id  = 'check-' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'glass-check';
+  div.innerHTML = `<input type="checkbox" id="${id}"><label for="${id}">${text}</label>`;
+  document.getElementById('checklist-items').appendChild(div);
+  input.value = '';
+}
+document.getElementById('new-checklist-item')?.addEventListener('keydown', e => {
+  if (e.key === 'Enter') addChecklistItem();
+});
+</script>
+{% endblock %}

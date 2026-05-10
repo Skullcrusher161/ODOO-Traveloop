@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes — Traveloop</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="static/css/style.css" />
+
+  <style>
+    /* ── Notes-specific additions ── */
+    .notes-layout {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      height: calc(100vh - 57px);          /* below navbar */
+      overflow: hidden;
+    }
+
+    /* Note list panel */
+    .notes-panel {
+      border-right: 1px solid var(--border-light);
+      background: var(--bg-card);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .notes-panel-header {
+      padding: var(--space-5) var(--space-4) var(--space-3);
+      border-bottom: 1px solid var(--border-light);
+      flex-shrink: 0;
+    }
+
+    .notes-list {
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .note-item {
+      padding: var(--space-4);
+      border-bottom: 1px solid var(--border-light);
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+
+    .note-item:hover { background: var(--bg-main); }
+
+    .note-item.active {
+      background: var(--primary-sky-mist);
+      border-left: 3px solid var(--primary-sky);
+    }
+
+    .note-item-title {
+      font-size: var(--font-size-sm);
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: var(--space-1);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .note-item.active .note-item-title { color: var(--primary-sky-dark); }
+
+    .note-item-preview {
+      font-size: var(--font-size-xs);
+      color: var(--text-muted);
+      overflow: hidden;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      line-clamp: 2;
+      -webkit-box-orient: vertical;
+      line-height: var(--line-height-snug);
+    }
+
+    .note-item-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: var(--space-2);
+    }
+
+    /* Editor panel */
+    .notes-editor {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-main);
+    }
+
+    .editor-toolbar {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-light);
+      padding: var(--space-3) var(--space-5);
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      flex-shrink: 0;
+    }
+
+    .toolbar-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid transparent;
+      border-radius: var(--border-radius-sm);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 600;
+      transition: all var(--transition-fast);
+    }
+
+    .toolbar-btn:hover {
+      background: var(--bg-main);
+      border-color: var(--border-default);
+      color: var(--text-main);
+    }
+
+    .toolbar-btn.active {
+      background: var(--primary-sky-pale);
+      border-color: var(--primary-sky-light);
+      color: var(--primary-sky);
+    }
+
+    .toolbar-divider {
+      width: 1px;
+      height: 20px;
+      background: var(--border-default);
+      margin: 0 var(--space-1);
+    }
+
+    .editor-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: var(--space-8) var(--space-10);
+    }
+
+    .note-title-input {
+      font-family: var(--font-display);
+      font-size: var(--font-size-3xl);
+      font-weight: 500;
+      color: var(--text-main);
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      margin-bottom: var(--space-2);
+      letter-spacing: -0.02em;
+    }
+
+    .note-title-input::placeholder { color: var(--text-faint); }
+
+    .note-content-area {
+      font-family: var(--font-body);
+      font-size: var(--font-size-base);
+      line-height: var(--line-height-relaxed);
+      color: var(--text-secondary);
+      border: none;
+      background: transparent;
+      outline: none;
+      width: 100%;
+      resize: none;
+      min-height: 400px;
+    }
+
+    .note-content-area::placeholder { color: var(--text-faint); }
+
+    .editor-footer {
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-light);
+      padding: var(--space-3) var(--space-5);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 767.98px) {
+      .notes-layout { grid-template-columns: 1fr; }
+      .notes-panel  { display: none; }
+      .editor-body  { padding: var(--space-5) var(--space-4); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════════ -->
+<nav class="traveloop-navbar navbar navbar-expand-lg">
+  <div class="container-fluid px-4">
+    <a class="navbar-brand" href="#">
+      <span class="brand-dot"></span>
+      Traveloop
+    </a>
+    <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+      <i class="bi bi-list fs-4 text-secondary"></i>
+    </button>
+    <div class="collapse navbar-collapse" id="mainNav">
+      <ul class="navbar-nav ms-auto align-items-center gap-1">
+        <li class="nav-item"><a class="nav-link" href="#">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="#">My Trips</a></li>
+        <li class="nav-item"><a class="nav-link" href="#">Budget</a></li>
+        <li class="nav-item"><a class="nav-link" href="#">Checklist</a></li>
+        <li class="nav-item"><a class="nav-link active" href="#">Notes</a></li>
+        <li class="nav-item ms-2">
+          <span class="avatar avatar-sm">JD</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════
+     NOTES LAYOUT  (2-panel)
+══════════════════════════════════════════ -->
+<div class="notes-layout">
+
+  <!-- ── Left: Note list panel ── -->
+  <div class="notes-panel">
+
+    <!-- Panel header -->
+    <div class="notes-panel-header">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h6 class="mb-0" style="font-size:var(--font-size-sm);font-weight:700">
+          Notes
+          <span class="badge badge-muted ms-1">8</span>
+        </h6>
+        <button class="btn btn-primary btn-sm btn-pill" id="newNoteBtn" title="New note">
+          <i class="bi bi-plus-lg"></i>
+        </button>
+      </div>
+      <div class="search-input-wrapper">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" class="form-control form-control-sm" placeholder="Search notes…" />
+      </div>
+    </div>
+
+    <!-- Note list -->
+    <div class="notes-list">
+
+      <!-- Category label -->
+      <div class="checklist-section-title px-4 pt-3 pb-1">📍 Tokyo Adventure</div>
+
+      <div class="note-item active" onclick="selectNote(this, 'arrival')">
+        <div class="note-item-title">✈️ Arrival Day Plan</div>
+        <div class="note-item-preview">Land at Narita at 14:30. Take Narita Express to Shinjuku (approx. 90 min). Check in at Park Hotel by 16:00…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 10</span>
+          <span class="badge badge-sky">Travel</span>
+        </div>
+      </div>
+
+      <div class="note-item" onclick="selectNote(this, 'restaurants')">
+        <div class="note-item-title">🍣 Must-Try Restaurants</div>
+        <div class="note-item-preview">Sukiyabashi Jiro (reserve 2 months ahead!), Ichiran Ramen Shibuya, Gonpachi Nishi-Azabu…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 8</span>
+          <span class="badge badge-danger">Food</span>
+        </div>
+      </div>
+
+      <div class="note-item" onclick="selectNote(this, 'phrases')">
+        <div class="note-item-title">🗣 Japanese Phrases</div>
+        <div class="note-item-preview">Sumimasen (excuse me), Arigatou gozaimasu (thank you), Doko desu ka (where is it?)…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 7</span>
+          <span class="badge badge-info">Tips</span>
+        </div>
+      </div>
+
+      <div class="note-item" onclick="selectNote(this, 'neighborhoods')">
+        <div class="note-item-title">🗺 Neighborhoods Guide</div>
+        <div class="note-item-preview">Shibuya: shopping & nightlife. Asakusa: temples & tradition. Akihabara: electronics & anime…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 6</span>
+          <span class="badge badge-warning">Places</span>
+        </div>
+      </div>
+
+      <!-- Category label -->
+      <div class="checklist-section-title px-4">📒 General Travel</div>
+
+      <div class="note-item" onclick="selectNote(this, 'packing')">
+        <div class="note-item-title">🎒 Packing Tips</div>
+        <div class="note-item-preview">Japan is very walkable — bring comfortable shoes. Coin lockers at stations are great for luggage…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 5</span>
+          <span class="badge badge-muted">Tips</span>
+        </div>
+      </div>
+
+      <div class="note-item" onclick="selectNote(this, 'transport')">
+        <div class="note-item-title">🚅 Getting Around Tokyo</div>
+        <div class="note-item-preview">Get Suica IC card at airport. JR Pass is worth it for day trips (Kyoto, Nikko, Kamakura)…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 4</span>
+          <span class="badge badge-info">Transport</span>
+        </div>
+      </div>
+
+      <div class="note-item" onclick="selectNote(this, 'etiquette')">
+        <div class="note-item-title">🙏 Etiquette & Customs</div>
+        <div class="note-item-preview">No tipping! Remove shoes at temples and traditional restaurants. Bow as greeting…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 3</span>
+          <span class="badge badge-muted">Culture</span>
+        </div>
+      </div>
+
+      <div class="note-item" onclick="selectNote(this, 'emergency')">
+        <div class="note-item-title">🆘 Emergency Info</div>
+        <div class="note-item-preview">Police: 110 · Ambulance / Fire: 119. Embassy: +81-3-3224-5000. Travel insurance hotline…</div>
+        <div class="note-item-meta">
+          <span class="text-muted-sm">Mar 2</span>
+          <span class="badge badge-danger">Important</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Right: Editor panel ── -->
+  <div class="notes-editor">
+
+    <!-- Formatting toolbar -->
+    <div class="editor-toolbar">
+      <button class="toolbar-btn active" title="Bold"><b>B</b></button>
+      <button class="toolbar-btn" title="Italic"><i>I</i></button>
+      <button class="toolbar-btn" title="Underline"><u>U</u></button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" title="Heading 1" style="font-size:12px;font-weight:700">H1</button>
+      <button class="toolbar-btn" title="Heading 2" style="font-size:11px;font-weight:700">H2</button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" title="Bullet list"><i class="bi bi-list-ul"></i></button>
+      <button class="toolbar-btn" title="Numbered list"><i class="bi bi-list-ol"></i></button>
+      <button class="toolbar-btn" title="Checklist"><i class="bi bi-check2-square"></i></button>
+      <div class="toolbar-divider"></div>
+      <button class="toolbar-btn" title="Insert link"><i class="bi bi-link-45deg"></i></button>
+      <button class="toolbar-btn" title="Insert image"><i class="bi bi-image"></i></button>
+      <div class="toolbar-divider"></div>
+      <div class="ms-auto d-flex gap-2 align-items-center">
+        <span class="text-muted-sm" id="saveStatus">
+          <i class="bi bi-check-circle-fill me-1" style="color:var(--accent-success)"></i>Saved
+        </span>
+        <div class="dropdown">
+          <button class="btn-icon btn" data-bs-toggle="dropdown" title="More options">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="#"><i class="bi bi-share me-2"></i>Share note</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-download me-2"></i>Export as PDF</a></li>
+            <li><a class="dropdown-item" href="#"><i class="bi bi-tag me-2"></i>Add tag</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item danger" href="#"><i class="bi bi-trash me-2"></i>Delete note</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Note editing area -->
+    <div class="editor-body">
+
+      <!-- Breadcrumb -->
+      <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+          <li class="breadcrumb-item"><a href="#">My Trips</a></li>
+          <li class="breadcrumb-item"><a href="#">Tokyo Adventure</a></li>
+          <li class="breadcrumb-item active">Arrival Day Plan</li>
+        </ol>
+      </nav>
+
+      <!-- Tags row -->
+      <div class="d-flex align-items-center gap-2 mb-4 flex-wrap">
+        <span class="badge badge-sky">Travel</span>
+        <span class="badge badge-muted">Day 1</span>
+        <button class="btn-icon btn btn-sm" style="width:24px;height:24px;font-size:11px" title="Add tag">
+          <i class="bi bi-plus-lg"></i>
+        </button>
+      </div>
+
+      <!-- Title -->
+      <input
+        type="text"
+        class="note-title-input"
+        id="noteTitle"
+        value="✈️ Arrival Day Plan"
+        placeholder="Note title…"
+      />
+
+      <!-- Date meta -->
+      <div class="d-flex align-items-center gap-3 mb-5" style="margin-top:var(--space-1)">
+        <span class="text-muted-sm"><i class="bi bi-calendar3 me-1"></i>March 10, 2025</span>
+        <span class="text-muted-sm"><i class="bi bi-clock me-1"></i>Saved 2 min ago</span>
+      </div>
+
+      <!-- Content -->
+      <textarea
+        class="note-content-area"
+        id="noteContent"
+        placeholder="Start writing your note…"
+      >Land at Narita International Airport (NRT) Terminal 1 at 14:30 local time.
+
+🚆 Airport → Hotel
+Take the Narita Express (N'EX) from Terminal 1 underground platform to Shinjuku Station. Journey takes about 90 minutes. Buy tickets at the airport JR counter (¥3,070 one way) — or use the JR Pass.
+
+At Shinjuku Station, take the South Exit and the hotel is a 5-minute walk. Check-in is from 15:00 onward.
+
+🏨 Hotel
+Park Hotel Tokyo — Shinjuku
+Address: 1-1-1 Nishi-Shinjuku, Shinjuku-ku
+Reservation #: PH-2025-0310-4821
+Confirmation sent to: jane@email.com
+
+🌆 Evening Plans
+After check-in, freshen up and head to the Shinjuku Golden Gai area for a local yakitori dinner. Aim to be there by 19:00. The neighbourhood gets lively after 20:00.
+
+Jet lag tip: Resist sleeping until at least 21:00 local time to sync with the timezone faster.
+
+📞 Important Numbers
+Hotel front desk: +81-3-5322-1234
+Japan emergency: 110 (police) / 119 (ambulance)
+</textarea>
+
+    </div>
+
+    <!-- Editor footer -->
+    <div class="editor-footer">
+      <span class="text-muted-sm" id="wordCount">~280 words</span>
+      <div class="d-flex gap-2">
+        <button class="btn btn-secondary btn-sm">Discard changes</button>
+        <button class="btn btn-primary btn-sm" onclick="saveNote()">
+          <i class="bi bi-save me-1"></i>Save
+        </button>
+      </div>
+    </div>
+
+  </div><!-- end notes-editor -->
+
+</div><!-- end notes-layout -->
+
+
+<!-- Toast notification -->
+<div class="toast-container">
+  <div class="toast success" id="noteToast" style="opacity:0;pointer-events:none;transition:opacity 0.3s">
+    <svg class="toast-icon" style="color:var(--accent-success)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+    <div>
+      <strong style="color:var(--text-main);display:block;font-size:var(--font-size-sm)">Note Saved</strong>
+      <span class="text-muted-sm">All changes have been saved.</span>
+    </div>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  window.addEventListener('scroll', () => {
+    document.querySelector('.traveloop-navbar').classList.toggle('scrolled', window.scrollY > 8);
+  });
+
+  /* ── Note selection ── */
+  const noteTitles = {
+    arrival:       { title: '✈️ Arrival Day Plan',       tags: ['Travel','Day 1'] },
+    restaurants:   { title: '🍣 Must-Try Restaurants',   tags: ['Food','Dining'] },
+    phrases:       { title: '🗣 Japanese Phrases',        tags: ['Tips','Language'] },
+    neighborhoods: { title: '🗺 Neighborhoods Guide',     tags: ['Places','Map'] },
+    packing:       { title: '🎒 Packing Tips',            tags: ['Tips'] },
+    transport:     { title: '🚅 Getting Around Tokyo',    tags: ['Transport'] },
+    etiquette:     { title: '🙏 Etiquette & Customs',    tags: ['Culture'] },
+    emergency:     { title: '🆘 Emergency Info',          tags: ['Important'] },
+  };
+
+  function selectNote(el, key) {
+    document.querySelectorAll('.note-item').forEach(n => n.classList.remove('active'));
+    el.classList.add('active');
+    const note = noteTitles[key];
+    document.getElementById('noteTitle').value = note.title;
+    document.getElementById('noteContent').value = 'Loading note content…';
+  }
+
+  /* ── Toolbar toggle ── */
+  document.querySelectorAll('.toolbar-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      this.classList.toggle('active');
+    });
+  });
+
+  /* ── Word count ── */
+  document.getElementById('noteContent').addEventListener('input', function() {
+    const words = this.value.trim().split(/\s+/).filter(Boolean).length;
+    document.getElementById('wordCount').textContent = `~${words} words`;
+  });
+
+  /* ── Save ── */
+  function saveNote() {
+    document.getElementById('saveStatus').innerHTML =
+      '<i class="bi bi-check-circle-fill me-1" style="color:var(--accent-success)"></i>Saved';
+    const toast = document.getElementById('noteToast');
+    toast.style.opacity = '1';
+    toast.style.pointerEvents = 'auto';
+    clearTimeout(window._noteTimer);
+    window._noteTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.pointerEvents = 'none';
+    }, 2500);
+  }
+
+  /* Auto-save indicator */
+  document.getElementById('noteContent').addEventListener('input', () => {
+    document.getElementById('saveStatus').innerHTML =
+      '<i class="bi bi-circle-fill me-1" style="color:var(--accent-warning);font-size:8px"></i>Unsaved';
+  });
+</script>
+</body>
+</html> 

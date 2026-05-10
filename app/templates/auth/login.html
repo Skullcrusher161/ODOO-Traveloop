@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Login — Traveloop{% endblock %}
+{% block content %}
+
+<div class="auth-split">
+  <!-- Left Panel -->
+  <div class="auth-panel-left">
+    <a href="{{ url_for('trips.home') }}" class="nav-brand" style="text-decoration:none;">
+      <span class="brand-icon"><i class="bi bi-globe2"></i></span>
+      traveloop
+    </a>
+    <div>
+      <blockquote style="font-size:1.6rem; font-family:'Sora',sans-serif; font-weight:600; line-height:1.4; color:white; margin-bottom:16px;">
+        "The only tool I need for every adventure."
+      </blockquote>
+      <p style="color:rgba(255,255,255,0.5);">— Alex Rivers, Travel Blogger</p>
+    </div>
+    <p style="color:rgba(255,255,255,0.3); font-size:0.78rem;">© 2026 Traveloop</p>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="auth-panel-right">
+    <div class="auth-form-wrap animate-up">
+      <h2 style="font-size:2rem; font-weight:800; margin-bottom:8px;">Welcome back</h2>
+      <p style="color:rgba(255,255,255,0.55); margin-bottom:36px;">Log in to your Traveloop account</p>
+
+      <form method="POST" action="{{ url_for('auth.login') }}">
+        <div class="mb-4">
+          <label class="glass-label" for="username">Username</label>
+          <input type="text" class="glass-input" id="username" name="username" placeholder="your_username" required>
+        </div>
+        <div class="mb-2">
+          <label class="glass-label" for="password">Password</label>
+          <input type="password" class="glass-input" id="password" name="password" placeholder="••••••••" required>
+        </div>
+        <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="glass-check p-0">
+            <input type="checkbox" id="remember" name="remember">
+            <label for="remember" style="font-size:0.8125rem; color:rgba(255,255,255,0.55);">Remember me</label>
+          </div>
+          <a href="#" style="font-size:0.8125rem; color:#6ee7f7;">Forgot password?</a>
+        </div>
+        <button type="submit" class="btn-glass-primary w-100" style="justify-content:center; padding:13px; border-radius:12px; font-size:0.95rem;">
+          Log In
+        </button>
+      </form>
+
+      <div class="text-center mt-5" style="color:rgba(255,255,255,0.45); font-size:0.875rem;">
+        Don't have an account?
+        <a href="{{ url_for('auth.signup') }}" style="color:#6ee7f7; font-weight:600; text-decoration:none;"> Sign up</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

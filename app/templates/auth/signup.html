@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Sign Up — Traveloop{% endblock %}
+{% block content %}
+
+<div class="auth-split">
+  <!-- Left Panel -->
+  <div class="auth-panel-left">
+    <a href="{{ url_for('trips.home') }}" class="nav-brand" style="text-decoration:none;">
+      <span class="brand-icon"><i class="bi bi-globe2"></i></span>
+      traveloop
+    </a>
+    <div>
+      <h2 style="font-size:1.8rem; font-weight:800; margin-bottom:16px; line-height:1.3;">Start Planning<br>Your Dream Trips</h2>
+      <div class="glass-card-sm p-4 mb-3">
+        <div class="d-flex align-items-start gap-3">
+          <div class="stat-icon stat-icon-blue" style="width:36px;height:36px;flex-shrink:0;"><i class="bi bi-check2" style="font-size:0.9rem;"></i></div>
+          <div>
+            <div style="font-weight:600; font-size:0.875rem;">Organized Itineraries</div>
+            <div style="color:rgba(255,255,255,0.5); font-size:0.78rem; margin-top:2px;">Build multi-stop trips effortlessly</div>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card-sm p-4">
+        <div class="d-flex align-items-start gap-3">
+          <div class="stat-icon stat-icon-purple" style="width:36px;height:36px;flex-shrink:0;"><i class="bi bi-currency-dollar" style="font-size:0.9rem;"></i></div>
+          <div>
+            <div style="font-weight:600; font-size:0.875rem;">Budget Control</div>
+            <div style="color:rgba(255,255,255,0.5); font-size:0.78rem; margin-top:2px;">Track every expense per city</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p style="color:rgba(255,255,255,0.3); font-size:0.78rem;">© 2026 Traveloop</p>
+  </div>
+
+  <!-- Right Panel -->
+  <div class="auth-panel-right">
+    <div class="auth-form-wrap animate-up">
+      <h2 style="font-size:2rem; font-weight:800; margin-bottom:8px;">Create Account</h2>
+      <p style="color:rgba(255,255,255,0.55); margin-bottom:36px;">Join our community of organized travelers</p>
+
+      <form method="POST" action="{{ url_for('auth.signup') }}">
+        <div class="row g-3 mb-3">
+          <div class="col-md-6">
+            <label class="glass-label" for="username">Username</label>
+            <input type="text" class="glass-input" id="username" name="username" placeholder="traveler_123" required>
+          </div>
+          <div class="col-md-6">
+            <label class="glass-label" for="email">Email</label>
+            <input type="email" class="glass-input" id="email" name="email" placeholder="alex@gmail.com" required>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="glass-label" for="password">Password</label>
+          <input type="password" class="glass-input" id="password" name="password" placeholder="Create a strong password" required>
+        </div>
+        <div class="mb-4">
+          <label class="glass-label" for="confirm_password">Confirm Password</label>
+          <input type="password" class="glass-input" id="confirm_password" name="confirm_password" placeholder="Repeat your password" required>
+        </div>
+        <div class="glass-check mb-4 p-0">
+          <input type="checkbox" id="agree" required>
+          <label for="agree" style="font-size:0.8125rem; color:rgba(255,255,255,0.55);">
+            I agree to the <a href="#" style="color:#6ee7f7;">Terms of Service</a>
+          </label>
+        </div>
+        <button type="submit" class="btn-glass-primary w-100" style="justify-content:center; padding:13px; border-radius:12px; font-size:0.95rem;">
+          Create Account
+        </button>
+      </form>
+
+      <div class="text-center mt-5" style="color:rgba(255,255,255,0.45); font-size:0.875rem;">
+        Already have an account?
+        <a href="{{ url_for('auth.login') }}" style="color:#6ee7f7; font-weight:600; text-decoration:none;"> Log in</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

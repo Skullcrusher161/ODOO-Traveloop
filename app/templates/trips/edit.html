@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Edit Trip — Traveloop{% endblock %}
+{% block content %}
+
+<div class="container-xl px-4 py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+
+      <div class="mb-5 animate-up">
+        <a href="{{ url_for('trips.view_trip', trip_id=trip.id) }}" style="color:rgba(255,255,255,0.5); font-size:0.875rem; text-decoration:none;">
+          <i class="bi bi-arrow-left me-1"></i>Back to Trip
+        </a>
+        <h1 style="font-size:2rem; font-weight:800; margin-top:12px; margin-bottom:4px;">Edit Trip</h1>
+        <p style="color:rgba(255,255,255,0.5);">Update your trip details</p>
+      </div>
+
+      <div class="glass-card animate-up animate-up-1">
+        <form method="POST">
+          <div class="mb-4">
+            <label class="glass-label" for="title">Trip Title *</label>
+            <input type="text" class="glass-input" id="title" name="title" value="{{ trip.title }}" required>
+          </div>
+          <div class="mb-4">
+            <label class="glass-label" for="description">Description</label>
+            <textarea class="glass-input" id="description" name="description" rows="4" style="resize:vertical;">{{ trip.description or '' }}</textarea>
+          </div>
+          <div class="row g-3 mb-5">
+            <div class="col-md-6">
+              <label class="glass-label" for="start_date">Start Date</label>
+              <input type="date" class="glass-input" id="start_date" name="start_date"
+                     value="{{ trip.start_date.strftime('%Y-%m-%d') if trip.start_date else '' }}">
+            </div>
+            <div class="col-md-6">
+              <label class="glass-label" for="end_date">End Date</label>
+              <input type="date" class="glass-input" id="end_date" name="end_date"
+                     value="{{ trip.end_date.strftime('%Y-%m-%d') if trip.end_date else '' }}">
+            </div>
+          </div>
+          <div class="d-flex gap-3">
+            <a href="{{ url_for('trips.view_trip', trip_id=trip.id) }}" class="btn-glass-outline flex-fill" style="justify-content:center;">Cancel</a>
+            <button type="submit" class="btn-glass-primary flex-fill" style="justify-content:center; border-radius:12px;">
+              <i class="bi bi-check2 me-2"></i>Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Danger Zone -->
+      <div class="mt-4 p-4 animate-up animate-up-2" style="background:rgba(248,113,113,0.06); border:1px solid rgba(248,113,113,0.2); border-radius:var(--radius-lg);">
+        <h6 style="color:#f87171; font-weight:700; margin-bottom:8px;">
+          <i class="bi bi-exclamation-triangle me-2"></i>Danger Zone
+        </h6>
+        <p style="color:rgba(255,255,255,0.5); font-size:0.875rem; margin-bottom:16px;">
+          Deleting a trip is permanent and cannot be undone.
+        </p>
+        <button type="button" class="btn-glass-danger" onclick="deleteTrip({{ trip.id }})">
+          <i class="bi bi-trash me-2"></i>Delete This Trip
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function deleteTrip(tripId) {
+    if (!confirm('Delete this trip permanently? This cannot be undone.')) return;
+    fetch(`/api/trips/${tripId}`, { method: 'DELETE' })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) window.location.href = '/dashboard';
+            else alert('Error deleting trip.');
+        })
+        .catch(err => console.error(err));
+}
+</script>
+{% endblock %}
